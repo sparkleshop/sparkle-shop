@@ -60,7 +60,7 @@ async function signin(){
 async function place(){
   const it=items();if(!it.length)return;
   const id=Math.random().toString(36).slice(2,7).toUpperCase(),ts=Date.now();
-  const o={id:'#'+id,ts,date:new Date().toLocaleString(),total:total(),t:money(total()),me:S.me,lines:it.map(x=>({n:x.p.name,q:x.q}))};
+  const o={id:'#'+id,ts,date:new Date().toLocaleString(),total:total(),t:money(total()),me:S.me,lines:it.map(x=>({n:x.p.name,q:x.q,code:x.p.code||''}))};
   try{if(!FB.url)throw 0;await db('PUT','orders/'+ts+'_'+id,o);o.sent=1}catch(e){o.sent=0}
   S.orders.unshift(o);ls.set('sp_orders',S.orders.slice(0,30));S.cart={};saveCart();S.done=o;
 }
@@ -70,7 +70,7 @@ async function addP(){
   if(!n||!(pr>=0)){toast('Add a name and price');return}
   await own(async()=>{
     const f=$('#af').files[0];
-    const p={id:'p'+Date.now(),cat:val('ac'),name:n,emoji:val('ae')||'✨',price:pr,desc:val('ad'),img:f?await shrink(f):''};
+    const p={id:'p'+Date.now(),cat:val('ac'),name:n,emoji:val('ae')||'✨',price:pr,desc:val('ad'),code:val('acode')||'',img:f?await shrink(f):''};
     await db('PUT','products/'+p.id,p,1);D.products.push(p);S.cat=p.cat;toast('Product added');
   });
 }
@@ -80,7 +80,7 @@ function profileForm(btn){const m=S.me||{};return `<div class="box"><label>Name<
 function readMe(){const n=val('fn'),p=val('fp'),l=val('fl');if(!n||!p||!l){toast('Please fill name, phone and location');return null}return{name:n,phone:p,loc:l}}
 function explore(){const list=D.products.filter(p=>p.cat===S.cat);
 return `<div class="chips">${CATS.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-a="cat" data-v="${c}">${c}</button>`).join('')}</div>
-<div class="grid">${list.map((p,i)=>`<div class="card"><div class="pic g${i%2}">${p.img?`<img src="${esc(p.img)}" alt="">`:esc(p.emoji)}</div><div class="info"><div class="nm">${esc(p.name)}</div><div class="ds">${esc(p.desc||'')}</div><div class="row"><span class="price">${money(p.price)}</span><button class="add" data-a="add" data-v="${p.id}">Add</button></div></div></div>`).join('')||'<div class="empty">Nothing here yet ✨</div>'}</div>`}
+<div class="grid">${list.map((p,i)=>`<div class="card"><div class="pic g${i%2}">${p.img?`<img src="${esc(p.img)}" alt="">`:esc(p.emoji)}</div><div class="info"><div class="nm">${esc(p.name)}</div><div class="ds">${esc(p.desc||'')}</div><div class="row"><span class="price">${money(p.price)}</span>${p.outOfStock?'<button class="add" disabled style="opacity:.5">Sold out</button>':`<button class="add" data-a="add" data-v="${p.id}">Add</button>`}</div></div></div>`).join('')||'<div class="empty">Nothing here yet ✨</div>'}</div>`}
 function cart(){
 if(S.done){const o=S.done;const msg=`Sparkle order ${o.id}\nName: ${o.me.name}\nPhone: ${o.me.phone}\nLocation: ${o.me.loc}\n`+o.lines.map(l=>`${l.q}x ${l.n}`).join('\n')+`\nTotal: ${o.t}`;
 return `<div class="empty"><div style="font-size:56px">🎉</div><h2>Order placed!</h2><p>${esc(o.id)} · ${o.t}</p><p style="margin-top:10px">${o.sent?'✅ Sent to Sparkle. We will contact you on '+esc(o.me.phone)+'.':'⚠️ We could not reach the shop. Please send your order on WhatsApp.'}</p></div>${D.wa?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${D.wa}?text=${encodeURIComponent(msg)}">Send order on WhatsApp</a>`:''}<button class="btn ghost" data-a="back">Keep shopping</button>`}
@@ -98,9 +98,9 @@ if(!S.tok){
   return h}
 h+=`<h2>🔐 Owner studio</h2><button class="btn ghost" data-a="logout">Log out</button>`;
 h+=`<h2>Incoming orders</h2><button class="add" data-a="refresh">Refresh</button>`+(S.inbox?(S.inbox.length?S.inbox.map(o=>`<div class="box"><div class="row"><b>${esc(o.id)}</b><span class="price">${esc(o.t||'')}</span></div><div class="mut">${esc(o.date||'')}</div><div style="margin-top:4px"><b>${esc(o.me.name)}</b> · <a href="tel:${esc(o.me.phone)}" style="color:var(--pur2)">${esc(o.me.phone)}</a></div><div class="mut">📍 ${esc(o.me.loc)}</div><div style="font-size:13px;margin:6px 0">${(o.lines||[]).map(l=>l.q+'× '+esc(l.n)).join(', ')}</div><button class="del" data-a="doneO" data-v="${esc(o.k)}">Mark done</button></div>`).join(''):'<p class="mut">No new orders.</p>'):'<p class="mut">Loading...</p>');
-h+=`<div class="box"><b>Add a product</b><input id="an" placeholder="Product name"><div class="two"><input id="ap" type="number" step="0.01" placeholder="Price"><input id="ae" placeholder="Emoji (if no photo)" maxlength="4"></div><label>Photo (optional)</label><input id="af" type="file" accept="image/*"><select id="ac">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="ad" placeholder="Short description"><button class="btn" data-a="addP">Add product</button></div>
+h+=`<div class="box"><b>Add a product</b><input id="an" placeholder="Product name"><div class="two"><input id="ap" type="number" step="0.01" placeholder="Price"><input id="ae" placeholder="Emoji (if no photo)" maxlength="4"></div><label>Photo (optional)</label><input id="af" type="file" accept="image/*"><select id="ac">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="ad" placeholder="Short description"><input id="acode" placeholder="Stock code (optional, e.g. ST-014)"><button class="btn" data-a="addP">Add product</button></div>
 <div class="box"><b>Settings</b><label>Your WhatsApp number (country code, digits only) - optional backup</label><input id="aw" value="${esc(D.wa)}" placeholder="15551234567"><label>Currency symbol</label><input id="ax" value="${esc(D.cur)}" maxlength="4"><button class="btn ghost" data-a="saveS">Save settings</button></div>
-<div class="box"><b>Products</b>${D.products.map(p=>`<div class="row" style="margin-top:8px"><span style="font-size:13px">${esc(p.emoji)} ${esc(p.name)} <span class="mut">· ${p.cat}</span></span><span style="display:flex;gap:6px"><label class="del" style="background:var(--pur);cursor:pointer">Photo<input type="file" accept="image/*" hidden data-pid="${p.id}"></label><button class="del" data-a="delP" data-v="${p.id}">Delete</button></span></div>`).join('')}</div>`;
+<div class="box"><b>Products</b>${D.products.map(p=>`<div class="row" style="margin-top:8px"><span style="font-size:13px">${esc(p.emoji)} ${esc(p.name)} <span class="mut">· ${p.cat}</span></span><span style="display:flex;gap:6px"><button class="del" style="background:var(--pur)" data-a="setCode" data-v="${p.id}">${p.code?'Code: '+esc(p.code):'Set code'}</button><label class="del" style="background:var(--pur);cursor:pointer">Photo<input type="file" accept="image/*" hidden data-pid="${p.id}"></label><button class="del" data-a="delP" data-v="${p.id}">Delete</button></span></div>`).join('')}</div>`;
 return h}
 function render(){const t=S.tab;
 $('#root').innerHTML=`<header><h1>Sparkle ✦</h1></header><main>${t==='explore'?explore():t==='cart'?cart():you()}</main><nav>${[['explore','🔍','Explore'],['cart','🛒','Cart'],['you','👤','You']].map(([k,i,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}"><span>${i}</span>${l}${k==='cart'&&count()?`<i class="badge">${count()}</i>`:''}</button>`).join('')}</nav>`}
@@ -124,6 +124,7 @@ else if(a==='refresh')await own(loadInbox);
 else if(a==='doneO')await own(async()=>{await db('DELETE','orders/'+v,undefined,1);S.inbox=S.inbox.filter(o=>o.k!==v)});
 else if(a==='addP')await addP();
 else if(a==='delP'){if(!confirm('Delete this product?'))return;await own(async()=>{await db('DELETE','products/'+v,undefined,1);D.products=D.products.filter(p=>p.id!==v)})}
+else if(a==='setCode'){const p=prod(v);const c=prompt('Stock code (from Inventory sheet, e.g. ST-014)',p.code||'');if(c===null)return;await own(async()=>{await db('PATCH','products/'+v,{code:c},1);p.code=c;toast('Code updated')})}
 else if(a==='saveS')await own(async()=>{D.wa=val('aw').replace(/\D/g,'');D.cur=val('ax')||'$';await db('PUT','settings',{wa:D.wa,cur:D.cur,seeded:1},1);toast('Settings saved')});
 render();window.scrollTo(0,0)});
 document.addEventListener('change',async e=>{const t=e.target,id=t.dataset&&t.dataset.pid;if(!id||!t.files[0])return;const p=prod(id);if(!p)return;
